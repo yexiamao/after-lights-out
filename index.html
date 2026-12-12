@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#030717"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>熄灯后</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#030714;color:#f5f8ff;font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;overscroll-behavior:none}
+main{position:fixed;inset:0;overflow:hidden;isolation:isolate;touch-action:none;--ice:#bfe9ff;--tone:130,201,255}
+main[data-scene="1"]{--ice:#eedbff;--tone:200,154,255}
+main[data-scene="2"]{--ice:#ffe4bb;--tone:255,177,88}
+canvas,.veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#sky{touch-action:none;pointer-events:auto;cursor:crosshair}
+.veil{background:linear-gradient(180deg,rgba(1,4,15,.52),transparent 18%,transparent 75%,#0306153d 81%,#010310eb 100%)}
+header{position:absolute;top:max(env(safe-area-inset-top),12px);left:0;right:0;padding:8px clamp(17px,5.2vw,50px);display:flex;align-items:center;gap:10px;pointer-events:none}
+header,.veil,footer{transition:opacity .5s,transform .6s}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;overflow:visible}
+h1{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font:500 22px/1.25 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.19em;text-shadow:0 1px 10px #080c1e}
+h1 svg{width:38px;height:38px;filter:drop-shadow(0 0 7px #80c8ff88)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;position:relative;touch-action:manipulation;pointer-events:auto}
+button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid #cee7ff40;background:#0a132248;display:grid;place-items:center;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.round:active{transform:scale(.9)}
+#sound .on,#sound[aria-pressed=true] .off{display:none}
+#sound[aria-pressed=true] .on{display:block}
+#sound[aria-pressed=true]{background:rgba(var(--tone),.2);border-color:var(--ice);box-shadow:0 0 22px rgba(var(--tone),.2)}
+#sound .on path{transform-origin:center;animation:pulse .75s ease alternate infinite}
+#sound .on path:nth-child(even){animation-delay:-.5s;animation-duration:.56s}
+@keyframes pulse{to{transform:scaleY(.36)}}
+footer{position:absolute;bottom:calc(env(safe-area-inset-bottom) + clamp(11px,2.7vh,34px));width:100%;display:grid;justify-items:center;gap:clamp(8px,1.5vh,20px);pointer-events:none}
+nav{width:min(91%,392px);position:relative;display:flex;justify-content:space-around}
+nav:before{content:"";position:absolute;left:16%;right:16%;top:25px;height:1px;background:linear-gradient(90deg,transparent 11%,#c4dfff65 25%,transparent 39%,transparent 61%,#c4dfff65 75%,transparent 89%)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:7px;flex:1;color:#c9d6ecda;letter-spacing:.16em;font-size:14px;text-shadow:0 1px 3px #000}
+.tab span{padding-left:.16em}
+.tab i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;position:relative;transition:background .5s,box-shadow .5s;border:1px solid #dfedff38;background:linear-gradient(145deg,#16203c99,#01041455);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tab svg{width:29px;height:29px;stroke-width:1.25}
+.tab[aria-pressed=true]{color:var(--ice)}
+.tab[aria-pressed=true] i{border-color:var(--ice);color:white;background:radial-gradient(at 50% 78%,rgba(var(--tone),.55),rgba(var(--tone),.09) 85%);box-shadow:0 0 21px rgba(var(--tone),.36),inset 0 0 12px rgba(var(--tone),.23)}
+.tab[aria-pressed=true] i:after{content:"";position:absolute;inset:-5px;border:1px solid rgba(var(--tone),.28);border-radius:50%}
+.tab:active i{transform:scale(.92)}
+#hint,#msg{font-size:13px;letter-spacing:.1em;text-shadow:0 1px 6px #000,0 1px 10px #000;transition:opacity .45s;pointer-events:none;text-align:center;color:#f0f5ff}
+#hint b{font-weight:400;display:inline-block;padding:0 12px;color:var(--ice);font-size:11px}
+#msg{position:absolute;width:100%;top:calc(91px + env(safe-area-inset-top));opacity:0}
+.clean header,.clean footer,.clean .veil,.warp header,.warp footer,.warp .veil{opacity:0}
+.clean header,.warp header{transform:translateY(-16px)}
+.clean footer,.warp footer{transform:translateY(16px)}
+.clean button,.warp button{pointer-events:none}
+@media(min-aspect-ratio:1/1){footer{gap:16px;bottom:24px}nav{max-width:372px}header{padding-top:16px}}
+@media(max-height:710px){.tab i{height:44px;width:44px}.tab{gap:4px}nav:before{top:22px}footer{gap:7px;bottom:calc(env(safe-area-inset-bottom) + 9px)}}
+@media(max-height:520px) and (orientation:landscape){footer{width:236px;right:12px;gap:9px}nav{width:100%}header{top:6px;padding:6px 18px}nav:before{display:none}#hint{font-size:12px}.tab{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(min-aspect-ratio: 7/10){
+main{background:radial-gradient(ellipse at 50% 65%,#263669 1%,#0a1231 46%,#030516 88%)}
+}
+@media(min-aspect-ratio: 1/1) and (min-height:521px){footer{bottom:16px;gap:8px}}
+
+main,main[data-scene="0"]{background:linear-gradient(#050918,#26405c 61%,#bc886b 80%,#070811)}
+.veil{background:none}
+h1{font:400 18px/1.35 system-ui;letter-spacing:.03em;gap:12px;font-variant-numeric:tabular-nums}
+h1 small{font:400 13px/1.2 system-ui;letter-spacing:.15em;color:#f1f6ffc9;border-left:1px solid #ffffff52;padding-left:12px}
+.round{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;width:40px;opacity:.9}
+header{gap:3px;padding-right:12px}
+.tab i,nav:before{display:none}
+nav{width:min(70%,300px)}
+.tab{font-size:14px;letter-spacing:.18em;height:40px;justify-content:center;gap:0;color:#c3cfe4a3}
+.tab[aria-pressed=true]{color:white}
+.tab[aria-pressed=true]:after{content:'';width:15px;position:absolute;bottom:1px;height:1px;background:currentColor}
+footer{bottom:calc(env(safe-area-inset-bottom) + 1.9vh);gap:4px}
+#hint{font-size:12px;opacity:.76}
+#hint b{font-size:0}
+#hint b:after{content:'·';font-size:13px}
+@media(max-height:700px){footer{gap:0;bottom:calc(env(safe-area-inset-bottom) + 3px)}}
+@media(orientation:landscape) and (max-height:520px){nav{width:100%}footer{background:linear-gradient(transparent,#030511aa)}}
+#hint{transition:opacity .8s;min-height:20px}
+.tab{color:#b2bccf;transition:color .45s}
+.tab[aria-pressed=true]:after{animation:draw .6s ease forwards}
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+body{background:#040713}
+</style>
+</head>
+<body>
+<main data-scene="0">
+
+<canvas id="space"></canvas>
+<div class="veil"></div>
+<canvas id="sky" aria-label="轻触召唤流星，滑动绘制星座，长按穿越。双击隐藏或恢复界面。"></canvas>
+<header>
+<h1><time></time><small>熄灯后</small></h1><button class="round" id="sound" aria-label="开启音乐" aria-pressed="false"><svg class="off" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z M16 10L21 15M21 10L16 15"/></svg><svg class="on" viewBox="0 0 24 24"><path d="M3 9v6"/><path d="M7.5 5v14"/><path d="M12 2v20"/><path d="M16.5 7v10"/><path d="M21 9v6"/></svg></button>
+<button class="round" id="full" aria-label="进入纯净模式"><svg viewBox="0 0 24 24"><path d="M3 9V4Q3 3 4 3H9 M15 3H20Q21 3 21 4V9 M21 15V20Q21 21 20 21H15 M9 21H4Q3 21 3 20V15"/></svg></button>
+</header>
+<footer>
+<div id="hint" aria-live="polite">划出星座<b>✦</b>长按穿越</div>
+<nav aria-label="切换星空">
+<button class="tab" aria-pressed="true"><span>天台</span></button>
+<button class="tab" aria-pressed="false"><span>银河</span></button>
+<button class="tab" aria-pressed="false"><span>黑洞</span></button>
+</nav>
+</footer>
+<div id="msg" role="status"></div>
+</main>
+<script src="starlight.js"></script>
+<script src="cosmos.js"></script>
+<script src="afterhours.js"></script>
+<script src="night.js"></script>
+</body></html>
